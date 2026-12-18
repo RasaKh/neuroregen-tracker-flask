@@ -6,7 +6,7 @@
     <span class="navbar-brand mb-0 h1">NeuroRegen Tracker</span>
     <span>
       <span class="navbar-text small text-white-50 me-3">ClinicalTrials.gov API v2 · live registry snapshot</span>
-      <a class="navbar-text small text-white-50" href="/">&larr; Rasa Khosrofar</a>
+      <a class="navbar-text small text-white-50" href="https://khosrofar.me/">&larr; Back to portfolio</a>
     </span>
   </div>
 </nav>
@@ -14,22 +14,22 @@
 <div class="container-fluid px-4 pb-5">
   <div class="row">
 
-    <!-- Sidebar: filters, sticky so it stays in view while scrolling the table -->
     <aside class="col-lg-3 mb-4">
       <div class="card position-sticky" style="top: 1rem;">
         <div class="card-header fw-semibold">Query</div>
         <div class="card-body">
+          <form id="filter-form">
 
-          <label class="form-label small text-muted">Condition</label>
+          <label class="form-label small text-muted" for="f-condition">Condition</label>
           <select id="f-condition" class="form-select form-select-sm mb-3">
             {% for c in conditions %}<option value="{{ c }}" {% if c == 'Spinal Cord Injuries' %}selected{% endif %}>{{ c }}</option>{% endfor %}
           </select>
 
-          <label class="form-label small text-muted">Cell-type keyword</label>
-          <input type="text" id="f-keyword" class="form-control form-control-sm mb-3" value="stem cell">
+          <label class="form-label small text-muted" for="f-keyword">Cell-type keyword</label>
+          <input type="text" id="f-keyword" class="form-control form-control-sm mb-3" value="stem cell" maxlength="80">
 
-          <label class="form-label small text-muted d-block">Status</label>
-          <div class="mb-3" id="f-status">
+          <fieldset class="mb-3" id="f-status">
+            <legend class="form-label small text-muted float-none w-auto mb-1">Status</legend>
             {% for s in statuses %}
             <div class="form-check">
               <input class="form-check-input" type="checkbox" value="{{ s }}" id="status-{{ loop.index }}"
@@ -37,10 +37,10 @@
               <label class="form-check-label small" for="status-{{ loop.index }}">{{ s.replace('_',' ').title() }}</label>
             </div>
             {% endfor %}
-          </div>
+          </fieldset>
 
-          <label class="form-label small text-muted d-block">Phase</label>
-          <div class="mb-3" id="f-phase">
+          <fieldset class="mb-3" id="f-phase">
+            <legend class="form-label small text-muted float-none w-auto mb-1">Phase</legend>
             {% for p in phases %}
             <div class="form-check">
               <input class="form-check-input" type="checkbox" value="{{ p }}" id="phase-{{ loop.index }}"
@@ -48,23 +48,26 @@
               <label class="form-check-label small" for="phase-{{ loop.index }}">{{ p }}</label>
             </div>
             {% endfor %}
-          </div>
+          </fieldset>
 
-          <button id="run-btn" class="btn btn-primary btn-sm w-100">
+          <button id="run-btn" type="submit" class="btn btn-primary btn-sm w-100">
             <span>Update dashboard</span>
           </button>
           <div class="form-text mt-2">Snapshots are cached for 6 hours per query to respect the registry API.</div>
+          </form>
         </div>
       </div>
     </aside>
 
-    <!-- Main: stats, charts, table -->
     <div class="col-lg-9">
 
       <p class="text-muted mb-3" style="max-width: 720px;">
         A recurring query against ClinicalTrials.gov, scoped to trials of stem-cell and cell-based interventions
         in neurodegenerative and neurotraumatic conditions. Built as a monitoring companion for systematic review.
       </p>
+
+      <div id="error-banner" class="alert alert-danger py-2 small" role="alert" hidden></div>
+      <div id="truncation-notice" class="alert alert-warning py-2 small" role="status" hidden></div>
 
       <div class="row row-cols-1 row-cols-md-4 g-3 mb-4">
         <div class="col">
@@ -96,19 +99,19 @@
       <div class="row g-3 mb-4">
         <div class="col-md-6">
           <div class="card h-100">
-            <div class="card-header fw-semibold">Fig. 1 — Phase distribution</div>
+            <div class="card-header fw-semibold">Fig. 1. Phase distribution</div>
             <div class="card-body" style="height: 280px;"><canvas id="chart-phase"></canvas></div>
           </div>
         </div>
         <div class="col-md-6">
           <div class="card h-100">
-            <div class="card-header fw-semibold">Fig. 2 — Recruitment status</div>
+            <div class="card-header fw-semibold">Fig. 2. Recruitment status</div>
             <div class="card-body" style="height: 280px;"><canvas id="chart-status"></canvas></div>
           </div>
         </div>
         <div class="col-12">
           <div class="card">
-            <div class="card-header fw-semibold">Fig. 3 — Registration timeline</div>
+            <div class="card-header fw-semibold">Fig. 3. Registration timeline</div>
             <div class="card-body" style="height: 260px;"><canvas id="chart-timeline"></canvas></div>
           </div>
         </div>
@@ -116,8 +119,8 @@
 
       <div class="card">
         <div class="card-header d-flex justify-content-between align-items-center">
-          <span class="fw-semibold">Registry — matched studies</span>
-          <button id="csv-btn" class="btn btn-outline-secondary btn-sm">Export CSV</button>
+          <span class="fw-semibold">Registry: matched studies</span>
+          <button id="csv-btn" type="button" class="btn btn-outline-secondary btn-sm" disabled>Export CSV</button>
         </div>
         <div class="card-body p-0">
           <div class="table-responsive">
@@ -138,7 +141,7 @@
   </div>
 
   <footer class="text-muted small border-top pt-3 mt-4">
-    NeuroRegen Tracker — data via ClinicalTrials.gov API v2. Not a substitute for a documented systematic search.
+    NeuroRegen Tracker. Data via ClinicalTrials.gov API v2. Not a substitute for a documented systematic search.
   </footer>
 </div>
 

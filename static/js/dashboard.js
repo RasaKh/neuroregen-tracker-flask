@@ -10,11 +10,26 @@
     grid: "#dee2e6",
   };
   const PALETTE = [COLOR.primary, COLOR.danger, COLOR.success, COLOR.warning, COLOR.secondary, "#6610f2"];
+  const PHASE_ORDER = [
+    "EARLY_PHASE1",
+    "PHASE1",
+    "PHASE1|PHASE2",
+    "PHASE2",
+    "PHASE2|PHASE3",
+    "PHASE3",
+    "PHASE4",
+    "NA",
+  ];
 
   let phaseChart, statusChart, timelineChart;
   let currentRecords = [];
+  let activeController = null;
 
   const el = (id) => document.getElementById(id);
+  const esc = (s) =>
+    String(s ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
+    );
   const getCheckedValues = (containerId) =>
     Array.from(document.querySelectorAll(`#${containerId} input[type=checkbox]:checked`)).map((c) => c.value);
 
@@ -32,7 +47,7 @@
   };
 
   function statusBadge(status) {
-    const label = status.replaceAll("_", " ");
+    const label = esc(String(status ?? "").replaceAll("_", " "));
     const cls = BADGE_CLASS[status] || "text-bg-secondary";
     return `<span class="badge ${cls}">${label}</span>`;
   }
@@ -40,13 +55,30 @@
   function renderStats(records) {
     el("stat-total").textContent = records.length;
     el("stat-recruiting").textContent = records.filter((r) => r.status === "RECRUITING").length;
-    el("stat-countries").textContent = new Set(records.map((r) => r.country)).size;
+    const countrySet = new Set();
+    for (const r of records) {
+      const list = Array.isArray(r.countries)
+        ? r.countries
+        : (r.country ? String(r.country).split(",").map((s) => s.trim()) : []);
+      for (const c of list) {
+        if (c && c !== "Not Specified") countrySet.add(c);
+      }
+    }
+    el("stat-countries").textContent = countrySet.size;
   }
 
   function renderFetchedAt(iso) {
     if (!iso) return;
     const d = new Date(iso);
     el("fetched-at").textContent = `snapshot: ${d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}`;
+  }
+
+  function formatNctId(rawId) {
+    const id = String(rawId ?? "").trim();
+    if (/^NCT\d+$/.test(id)) {
+      return `<a href="https://clinicaltrials.gov/study/${id}" target="_blank" rel="noopener noreferrer">${id}</a>`;
+    }
+    return esc(rawId);
   }
 
   function renderTable(records) {
@@ -56,13 +88,13 @@
     for (const r of records) {
       const tr = document.createElement("tr");
       tr.innerHTML = `
-        <td class="col-nct">${r.nct_id}</td>
-        <td class="col-title">${r.title}</td>
+        <td class="col-nct">${formatNctId(r.nct_id)}</td>
+        <td class="col-title">${esc(r.title)}</td>
         <td>${statusBadge(r.status)}</td>
-        <td>${r.phase}</td>
-        <td>${r.study_type}</td>
-        <td>${r.country}</td>
-        <td>${r.start_year ?? "—"}</td>
+        <td>${esc(r.phase)}</td>
+        <td>${esc(r.study_type)}</td>
+        <td>${esc(r.country)}</td>
+        <td>${esc(r.start_year ?? "—")}</td>
       `;
       tbody.appendChild(tr);
     }
@@ -77,10 +109,20 @@
     return counts;
   }
 
+  function getPhaseOrder() {
+    const domOrder = Array.from(
+      document.querySelectorAll("#f-phase input[type=checkbox]")
+    ).map((c) => c.value);
+    return domOrder.length ? domOrder : PHASE_ORDER;
+  }
+
   function renderPhaseChart(records) {
     const counts = countBy(records, "phase");
-    const labels = Object.keys(counts);
-    const data = Object.values(counts);
+    const order = getPhaseOrder();
+    const known = order.filter((p) => Object.prototype.hasOwnProperty.call(counts, p));
+    const extra = Object.keys(counts).filter((p) => !order.includes(p));
+    const labels = [...known, ...extra];
+    const data = labels.map((l) => counts[l]);
     if (phaseChart) phaseChart.destroy();
     phaseChart = new Chart(el("chart-phase"), {
       type: "bar",
@@ -127,8 +169,16 @@
     for (const r of records) {
       if (r.start_year) counts[r.start_year] = (counts[r.start_year] || 0) + 1;
     }
-    const years = Object.keys(counts).map(Number).sort((a, b) => a - b);
-    const data = years.map((y) => counts[y]);
+    const rawYears = Object.keys(counts).map(Number).sort((a, b) => a - b);
+    const years = [];
+    if (rawYears.length > 0) {
+      const minYear = rawYears[0];
+      const maxYear = rawYears[rawYears.length - 1];
+      for (let y = minYear; y <= maxYear; y++) {
+        years.push(y);
+      }
+    }
+    const data = years.map((y) => counts[y] || 0);
     if (timelineChart) timelineChart.destroy();
     timelineChart = new Chart(el("chart-timeline"), {
       type: "line",
@@ -158,7 +208,11 @@
 
   function toCsv(records) {
     const cols = ["nct_id", "title", "status", "phase", "study_type", "organization", "interventions", "country", "start_year"];
-    const escape = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+    const escape = (v) => {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replaceAll('"', '""')}"`;
+    };
     const header = cols.join(",");
     const rows = records.map((r) => cols.map((c) => escape(r[c])).join(","));
     return [header, ...rows].join("\r\n");
@@ -179,7 +233,44 @@
     URL.revokeObjectURL(url);
   }
 
+  function clearResults(errorMsg) {
+    currentRecords = [];
+    el("csv-btn").disabled = true;
+    el("stat-total").textContent = "–";
+    el("stat-recruiting").textContent = "–";
+    el("stat-countries").textContent = "–";
+    if (phaseChart) { phaseChart.destroy(); phaseChart = null; }
+    if (statusChart) { statusChart.destroy(); statusChart = null; }
+    if (timelineChart) { timelineChart.destroy(); timelineChart = null; }
+    el("trials-tbody").innerHTML = "";
+    el("table-empty").hidden = true;
+    el("truncation-notice").hidden = true;
+    el("truncation-notice").textContent = "";
+    const banner = el("error-banner");
+    banner.textContent = errorMsg;
+    banner.hidden = false;
+    el("fetched-at").textContent = `error: ${errorMsg}`;
+  }
+
+  function renderTruncation(payload) {
+    const notice = el("truncation-notice");
+    if (!payload.truncated) {
+      notice.hidden = true;
+      notice.textContent = "";
+      return;
+    }
+    const totalText = typeof payload.total_count === "number"
+      ? ` (${payload.total_count.toLocaleString()} total studies matched in registry)`
+      : "";
+    notice.textContent = `Results were truncated to the first fetched batch${totalText}. Narrow your condition or keyword filters for a complete view.`;
+    notice.hidden = false;
+  }
+
   async function loadDashboard() {
+    if (activeController) activeController.abort();
+    const controller = new AbortController();
+    activeController = controller;
+
     const btn = el("run-btn");
     btn.disabled = true;
     btn.querySelector("span").textContent = "Fetching…";
@@ -187,31 +278,60 @@
     const params = new URLSearchParams();
     params.set("condition", el("f-condition").value);
     params.set("keyword", el("f-keyword").value);
-    getCheckedValues("f-status").forEach((s) => params.append("status", s));
-    getCheckedValues("f-phase").forEach((p) => params.append("phase", p));
+    const statuses = getCheckedValues("f-status");
+    const phases = getCheckedValues("f-phase");
+    if (statuses.length) statuses.forEach((s) => params.append("status", s));
+    else params.set("status", "");
+    if (phases.length) phases.forEach((p) => params.append("phase", p));
+    else params.set("phase", "");
 
     try {
-      const res = await fetch(`/api/trials?${params.toString()}`);
+      const res = await fetch(`/api/trials?${params.toString()}`, { signal: controller.signal });
+      const contentType = res.headers.get("content-type") || "";
+      if (!res.ok) {
+        let msg = `HTTP ${res.status}`;
+        if (contentType.includes("application/json")) {
+          try {
+            const errBody = await res.json();
+            if (errBody && errBody.error) msg = errBody.error;
+          } catch (_) {}
+        }
+        throw new Error(msg);
+      }
+      if (!contentType.includes("application/json")) {
+        throw new Error("Unexpected non-JSON response from server");
+      }
       const payload = await res.json();
-      if (!res.ok) throw new Error(payload.error || "Request failed");
+      const records = Array.isArray(payload.records) ? payload.records : [];
 
-      renderStats(payload.records);
+      el("error-banner").hidden = true;
+      el("error-banner").textContent = "";
+      renderStats(records);
       renderFetchedAt(payload.fetched_at);
-      renderTable(payload.records);
-      renderPhaseChart(payload.records);
-      renderStatusChart(payload.records);
-      renderTimelineChart(payload.records);
-      currentRecords = payload.records;
+      renderTruncation(payload);
+      renderTable(records);
+      renderPhaseChart(records);
+      renderStatusChart(records);
+      renderTimelineChart(records);
+      currentRecords = records;
+      el("csv-btn").disabled = records.length === 0;
     } catch (err) {
-      el("fetched-at").textContent = `error: ${err.message}`;
+      if (err && err.name === "AbortError") return;
+      clearResults(err.message || "Request failed");
     } finally {
-      btn.disabled = false;
-      btn.querySelector("span").textContent = "Update dashboard";
+      if (activeController === controller) {
+        activeController = null;
+        btn.disabled = false;
+        btn.querySelector("span").textContent = "Update dashboard";
+      }
     }
   }
 
-  el("run-btn").addEventListener("click", loadDashboard);
+  el("filter-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    loadDashboard();
+  });
   el("csv-btn").addEventListener("click", downloadCsv);
-  document.addEventListener("DOMContentLoaded", loadDashboard);
+  el("csv-btn").disabled = true;
   loadDashboard();
 })();

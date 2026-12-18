@@ -3,14 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{% block title %}NeuroRegen Tracker{% endblock %}</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<title>{% block title %}NeuroRegen Tracker{% endblock %} | Rasa Khosrofar, M.D.</title>
+<meta name="description" content="A dashboard of registered cell-based treatment studies in neurodegeneration and CNS injury, pulled from ClinicalTrials.gov, with filters, charts and CSV export.">
+<meta name="author" content="Rasa Khosrofar">
+<link rel="canonical" href="https://tracker.khosrofar.me/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NeuroRegen Tracker">
+<meta property="og:description" content="A dashboard of registered cell-based treatment studies in neurodegeneration and CNS injury, pulled from ClinicalTrials.gov, with filters, charts and CSV export.">
+<meta property="og:url" content="https://tracker.khosrofar.me/">
+<meta property="og:site_name" content="Rasa Khosrofar, M.D.">
+<meta property="og:image" content="https://khosrofar.me/og/tracker.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NeuroRegen Tracker: trial counts and charts from ClinicalTrials.gov">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://khosrofar.me/og/tracker.jpg">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f3a5c'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia,serif' font-size='18' font-weight='bold' fill='%23ffffff'%3EN%3C/text%3E%3C/svg%3E">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
 <link href="{{ url_for('static', filename='css/theme.css') }}" rel="stylesheet">
 </head>
 <body>
 {% block content %}{% endblock %}
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous"></script>
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>

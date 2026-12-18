@@ -1,2 +1,22 @@
-Flask==3.0.3
-requests==2.32.3
+# neuroregen's dependencies, from what app.py imports, plus what the unit runs.
+#
+# The previous file pinned old versions (Flask 3.0.3, gunicorn 22.0.0) from
+# whenever this app was first written. Ranges now, per the box-wide policy of
+# taking the highest compatible version.
+#
+# gunicorn is BACK, added 2026-10-03. It was dropped during the Hive migration
+# on the grounds that the unit ran `python -u app.py`. That was a real reason,
+# and the file said so plainly — the removal was correct at the time. The unit
+# now runs gunicorn (Werkzeug's dev server is single-threaded, so one slow
+# request blocks every other one), so the dependency has to be declared again.
+# Declaring it matters: Hive recreates this environment from this file, and an
+# undeclared entry point disappears on the next `hive install`.
+#
+# flask-talisman is added because app.py imports it at line 19. The Talisman(...)
+# call itself is commented out, so it does nothing at runtime, but the import is
+# unconditional and the app will not start without it. It was previously present
+# only because ~/pythonmain was a shared freeze of the source box's packages.
+Flask>=3.1,<4
+requests>=2.32,<3
+flask-talisman>=1.1,<2
+gunicorn>=23,<24

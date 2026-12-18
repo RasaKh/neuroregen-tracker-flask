@@ -79,3 +79,31 @@ body > .container-fluid {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+
+/* Trials table columns */
+td.col-nct {
+  font-family: var(--bs-font-monospace, "Courier New", Courier, monospace);
+  white-space: nowrap;
+}
+td.col-title {
+  max-width: 340px;
+}
+
+/* Portfolio page — masthead */
+.masthead { background: var(--navy); border-bottom: 3px solid #1c1e21; }
+.masthead .navbar-brand, .masthead .navbar-text { color: #fff; }
+.masthead .navbar-text { color: #c9d4e0 !important; }
+
+.subnav { background: var(--navy-deep); }
+.subnav .nav-link { color: #c9d4e0; }
+.subnav .nav-link:hover, .subnav .nav-link:focus { color: #fff; background: var(--navy-mid); }
+
+.page-wrap { max-width: 1080px; margin-left: auto; margin-right: auto; }
+
+.record-date { font-size: .8rem; }
+
+.btn-navy { background: var(--navy); color: #fff; border-color: #1c1e21; }
+.btn-navy:hover { background: var(--navy-deep); color: #fff; }
+
+main section { scroll-margin-top: 1rem; }
+code { color: var(--brick); }
